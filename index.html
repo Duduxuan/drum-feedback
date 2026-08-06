@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>架子鼓课后反馈生成器</title>
+    <style>
+      :root {
+        --bg: #f7f4ef;
+        --panel: #ffffff;
+        --text: #242424;
+        --muted: #6f6a63;
+        --line: #ded7cd;
+        --accent: #e4503d;
+        --accent-dark: #bd3929;
+        --soft: #f3dfd9;
+        --focus: #236f83;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      main {
+        width: min(100%, 760px);
+        margin: 0 auto;
+        padding: 20px 14px 40px;
+      }
+
+      header {
+        padding: 10px 2px 18px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+        line-height: 1.2;
+      }
+
+      p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.55;
+        font-size: 15px;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 8px 24px rgba(54, 45, 34, 0.07);
+      }
+
+      .grid {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        display: grid;
+        gap: 7px;
+        color: #39352f;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      input,
+      textarea,
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 12px;
+        font: inherit;
+        font-size: 16px;
+        background: #fffdf9;
+        color: var(--text);
+        outline: none;
+      }
+
+      textarea {
+        min-height: 82px;
+        resize: vertical;
+      }
+
+      input:focus,
+      textarea:focus,
+      select:focus {
+        border-color: var(--focus);
+        box-shadow: 0 0 0 3px rgba(35, 111, 131, 0.16);
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      button {
+        min-height: 48px;
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 14px;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .primary {
+        color: #fff;
+        background: var(--accent);
+      }
+
+      .primary:active {
+        background: var(--accent-dark);
+      }
+
+      .secondary {
+        color: #7b2d22;
+        background: var(--soft);
+      }
+
+      .result {
+        margin-top: 14px;
+      }
+
+      .result textarea {
+        min-height: 220px;
+        line-height: 1.65;
+      }
+
+      .notice {
+        min-height: 24px;
+        margin-top: 10px;
+        color: var(--focus);
+        font-weight: 700;
+        font-size: 14px;
+      }
+
+      @media (min-width: 680px) {
+        main {
+          padding-top: 32px;
+        }
+
+        .two {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>架子鼓课后反馈生成器</h1>
+        <p>只填学生姓名和今天学了什么，自动生成一段可以直接发给家长的微信反馈。</p>
+      </header>
+
+      <section class="panel">
+        <div class="grid two">
+          <label>
+            学生姓名
+            <input id="student" placeholder="例如：小明" autocomplete="off" />
+          </label>
+
+          <label>
+            反馈语气
+            <select id="tone">
+              <option value="warm">亲切鼓励</option>
+              <option value="pro">专业简洁</option>
+              <option value="short">简短微信</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid" style="margin-top: 14px">
+          <label>
+            今天学了什么
+            <textarea id="content" placeholder="例如：八分音符、军鼓基础节奏、动次打次节奏型"></textarea>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="generate">生成反馈</button>
+          <button class="secondary" id="copy">复制文字</button>
+        </div>
+
+        <div class="result">
+          <label>
+            生成结果
+            <textarea id="result" placeholder="生成后的内容会显示在这里"></textarea>
+          </label>
+          <div class="notice" id="notice"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const fields = {
+        student: document.querySelector("#student"),
+        tone: document.querySelector("#tone"),
+        content: document.querySelector("#content"),
+        result: document.querySelector("#result"),
+        notice: document.querySelector("#notice"),
+      };
+
+      function text(id, fallback) {
+        const value = fields[id].value.trim();
+        return value || fallback;
+      }
+
+      function buildFeedback() {
+        const name = text("student", "孩子");
+        const content = text("content", "本节课的重点内容");
+        const performance = `${name}今天课堂状态很好，能认真跟着老师的节奏完成练习，注意力和配合度都不错`;
+        const praise = `在练习过程中愿意反复尝试，遇到不熟的地方也没有急躁，这一点特别值得表扬`;
+        const homework = `课后可以每天抽一点时间巩固今天的内容，先慢速练稳，再逐渐提高速度`;
+
+        const templates = {
+          warm: `家长您好，${name}今天上课表现很不错。\n\n今天主要学习了${content}。课堂上${performance}，能看出${name}有在认真听、认真练。特别值得表扬的是，${praise}。\n\n${homework}。整体来看，${name}今天的学习状态很积极，继续保持这个节奏，后面节奏稳定性和手脚配合会越来越好。`,
+          pro: `家长您好，${name}今天课程主要练习了${content}。\n\n课堂表现方面，${performance}。本节课比较好的地方是：${praise}。\n\n课后建议：${homework}。今天整体完成度不错，后续继续巩固节奏稳定性和动作协调。`,
+          short: `家长您好，${name}今天上课状态不错，主要练习了${content}。${performance}，${praise}。${homework}。继续保持，进步很明显。`,
+        };
+
+        return templates[fields.tone.value];
+      }
+
+      document.querySelector("#generate").addEventListener("click", () => {
+        fields.result.value = buildFeedback();
+        fields.notice.textContent = "已生成，可以直接复制发给家长。";
+      });
+
+      document.querySelector("#copy").addEventListener("click", async () => {
+        if (!fields.result.value.trim()) {
+          fields.result.value = buildFeedback();
+        }
+
+        try {
+          await navigator.clipboard.writeText(fields.result.value);
+          fields.notice.textContent = "已复制。打开微信粘贴发送即可。";
+        } catch (error) {
+          fields.result.select();
+          document.execCommand("copy");
+          fields.notice.textContent = "已选中文字，可手动复制。";
+        }
+      });
+    </script>
+  </body>
+</html>
